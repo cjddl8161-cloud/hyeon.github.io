@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinInsight - 소비 분석 자동 가계부</title>
+    <!-- Google Fonts: Outfit & Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons (CDN) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js (CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar/Header Navbar -->
+        <header class="main-header">
+            <div class="logo-area">
+                <div class="logo-icon"><i data-lucide="wallet"></i></div>
+                <h1>FinInsight</h1>
+            </div>
+            <div class="budget-summary-header">
+                <div class="budget-progress-info">
+                    <span class="budget-label">이달의 예산 현황</span>
+                    <span class="budget-values" id="header-budget-text">0원 / 0원 (0%)</span>
+                </div>
+                <div class="budget-progress-bar-container">
+                    <div class="budget-progress-bar" id="header-budget-progress" style="width: 0%"></div>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button id="btn-load-sample" class="btn btn-secondary" title="샘플 데이터 로드">
+                    <i data-lucide="sparkles"></i>
+                    <span>샘플 데이터</span>
+                </button>
+                <button id="btn-export-csv" class="btn btn-secondary" title="CSV로 내보내기">
+                    <i data-lucide="download"></i>
+                    <span>내보내기</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Grid Row 1: Key KPI Cards -->
+            <section class="kpi-grid">
+                <!-- Card 1: Balance -->
+                <div class="kpi-card balance-card">
+                    <div class="card-glow"></div>
+                    <div class="kpi-icon"><i data-lucide="piggy-bank"></i></div>
+                    <div class="kpi-info">
+                        <h3>현재 잔액</h3>
+                        <p class="kpi-value" id="kpi-balance">0원</p>
+                    </div>
+                </div>
+                <!-- Card 2: Income -->
+                <div class="kpi-card income-card">
+                    <div class="card-glow"></div>
+                    <div class="kpi-icon"><i data-lucide="arrow-up-right"></i></div>
+                    <div class="kpi-info">
+                        <h3>총 수입</h3>
+                        <p class="kpi-value" id="kpi-income">0원</p>
+                    </div>
+                </div>
+                <!-- Card 3: Expense -->
+                <div class="kpi-card expense-card">
+                    <div class="card-glow"></div>
+                    <div class="kpi-icon"><i data-lucide="arrow-down-left"></i></div>
+                    <div class="kpi-info">
+                        <h3>총 지출</h3>
+                        <p class="kpi-value" id="kpi-expense">0원</p>
+                    </div>
+                </div>
+                <!-- Card 4: Remaining Budget -->
+                <div class="kpi-card remaining-card">
+                    <div class="card-glow"></div>
+                    <div class="kpi-icon"><i data-lucide="percent"></i></div>
+                    <div class="kpi-info">
+                        <h3>남은 예산</h3>
+                        <p class="kpi-value" id="kpi-remaining-budget">0원</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Grid Row 2: Parser & Chart Dashboard -->
+            <section class="dashboard-grid">
+                <!-- Column Left: Text Parser & Manual Input -->
+                <div class="dashboard-col left-panel">
+                    <!-- SMS Parser Box -->
+                    <div class="glass-card parser-box">
+                        <div class="card-header">
+                            <i data-lucide="cpu"></i>
+                            <h2>결제 내역 자동 파싱 등록</h2>
+                        </div>
+                        <div class="card-body">
+                            <p class="helper-text">카드 결제 문자나 계좌 이체 내역 텍스트를 붙여넣기 하세요.</p>
+                            <textarea id="parser-textarea" placeholder="[Web발신]&#10;현대 ZERO 승인 이*우&#10;15,200원 06/16 12:40&#10;스타벅스 강남점"></textarea>
+                            <div class="parser-buttons">
+                                <button id="btn-parse" class="btn btn-primary">
+                                    <i data-lucide="check"></i> 자동 분석 등록
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Budget & Category Settings Box -->
+                    <div class="glass-card settings-box">
+                        <div class="card-header">
+                            <i data-lucide="sliders"></i>
+                            <h2>가계부 설정</h2>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label for="input-monthly-budget">한 달 권장 예산 설정 (원)</label>
+                                <div class="input-with-btn">
+                                    <input type="number" id="input-monthly-budget" placeholder="예: 1,000,000" min="0">
+                                    <button id="btn-save-budget" class="btn btn-secondary">저장</button>
+                                </div>
+                            </div>
+                            <div class="settings-actions">
+                                <button id="btn-reset-data" class="btn btn-danger btn-full">
+                                    <i data-lucide="trash-2"></i> 모든 데이터 초기화
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Column Right: Visual Charts & Insights -->
+                <div class="dashboard-col right-panel">
+                    <div class="glass-card chart-card">
+                        <div class="card-header">
+                            <i data-lucide="pie-chart"></i>
+                            <h2>카테고리별 지출 비율</h2>
+                        </div>
+                        <div class="card-body chart-body">
+                            <div class="chart-container">
+                                <canvas id="categoryChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-card chart-card">
+                        <div class="card-header">
+                            <i data-lucide="trending-up"></i>
+                            <h2>일자별 지출 추이</h2>
+                        </div>
+                        <div class="card-body chart-body">
+                            <div class="chart-container">
+                                <canvas id="trendChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Grid Row 3: Insights Feed & Transaction History -->
+            <section class="bottom-grid">
+                <!-- Insights Feed -->
+                <div class="glass-card insights-card">
+                    <div class="card-header">
+                        <i data-lucide="lightbulb"></i>
+                        <h2>FinInsight 소비 진단</h2>
+                    </div>
+                    <div class="card-body" id="insights-container">
+                        <!-- Dynamic Insights will be rendered here -->
+                        <div class="empty-state">
+                            <i data-lucide="sparkles"></i>
+                            <p>소비 내역을 추가하시면 맞춤 분석 결과가 나타납니다.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Transaction History -->
+                <div class="glass-card history-card">
+                    <div class="card-header history-header">
+                        <div class="header-title-row">
+                            <i data-lucide="list"></i>
+                            <h2>거래 내역 목록</h2>
+                        </div>
+                        <div class="header-filter-row">
+                            <div class="search-box">
+                                <i data-lucide="search"></i>
+                                <input type="text" id="search-input" placeholder="검색어 입력 (사용처, 메모)">
+                            </div>
+                            <select id="filter-category">
+                                <option value="all">모든 카테고리</option>
+                                <option value="식비/카페">식비/카페</option>
+                                <option value="생활/쇼핑">생활/쇼핑</option>
+                                <option value="교통/차량">교통/차량</option>
+                                <option value="주거/통신">주거/통신</option>
+                                <option value="의료/건강">의료/건강</option>
+                                <option value="문화/여가">문화/여가</option>
+                                <option value="수입">수입</option>
+                                <option value="기타">기타</option>
+                            </select>
+                            <button id="btn-add-manual" class="btn btn-primary">
+                                <i data-lucide="plus"></i> 직접 내역 추가
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body table-responsive">
+                        <table class="transaction-table">
+                            <thead>
+                                <tr>
+                                    <th>날짜</th>
+                                    <th>유형</th>
+                                    <th>카테고리</th>
+                                    <th>사용처/메모</th>
+                                    <th class="text-right">금액</th>
+                                    <th class="text-center">관리</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transaction-list-body">
+                                <!-- Dynamic transactions will be rendered here -->
+                            </tbody>
+                        </table>
+                        <div id="history-empty" class="empty-state">
+                            <i data-lucide="info"></i>
+                            <p>기록된 거래 내역이 없습니다.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>&copy; 2026 FinInsight. Local & Secure Browser Household Ledger.</p>
+        </footer>
+    </div>
+
+    <!-- Modal: Add / Edit Transaction -->
+    <div id="transaction-modal" class="modal">
+        <div class="modal-content glass-card">
+            <div class="modal-header">
+                <h2 id="modal-title">직접 거래 내역 추가</h2>
+                <button class="close-modal" id="btn-close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="transaction-form">
+                    <input type="hidden" id="form-id">
+                    <div class="form-row">
+                        <div class="form-group col-6">
+                            <label for="form-date">날짜</label>
+                            <input type="date" id="form-date" required>
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="form-type">거래 유형</label>
+                            <select id="form-type" required>
+                                <option value="expense">지출</option>
+                                <option value="income">수입</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-6">
+                            <label for="form-category">카테고리</label>
+                            <select id="form-category" required>
+                                <option value="식비/카페">식비/카페</option>
+                                <option value="생활/쇼핑">생활/쇼핑</option>
+                                <option value="교통/차량">교통/차량</option>
+                                <option value="주거/통신">주거/통신</option>
+                                <option value="의료/건강">의료/건강</option>
+                                <option value="문화/여가">문화/여가</option>
+                                <option value="수입" style="display:none;" id="opt-income-cat">수입</option>
+                                <option value="기타">기타</option>
+                            </select>
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="form-amount">금액 (원)</label>
+                            <input type="number" id="form-amount" placeholder="금액 입력" required min="1">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="form-merchant">사용처 / 메모</label>
+                        <input type="text" id="form-merchant" placeholder="예: 스타벅스 강남점, 월급 등" required>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" id="btn-cancel" class="btn btn-secondary">취소</button>
+                        <button type="submit" class="btn btn-primary" id="btn-save-transaction">저장</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
